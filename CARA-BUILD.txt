@@ -1,0 +1,22 @@
+CARA MEMBUAT APK CUTI17
+=======================
+
+Cara 1 - Android Studio (di laptop/PC)
+1. Install Android Studio (gratis) dari developer.android.com/studio
+2. Ekstrak zip ini, lalu di Android Studio pilih File > Open > pilih folder Cuti17App
+3. Tunggu proses "Gradle sync" selesai (pertama kali agak lama, butuh internet)
+4. Menu Build > Build App Bundle(s) / APK(s) > Build APK(s)
+5. File APK ada di: app/build/outputs/apk/debug/app-debug.apk
+6. Kirim file itu ke HP, buka, izinkan "Instal dari sumber tidak dikenal"
+
+Cara 2 - GitHub (tanpa install apa-apa, cukup browser)
+1. Buat akun dan repository baru di github.com
+2. Upload semua isi folder Cuti17App (termasuk folder .github)
+3. Buka tab "Actions" -> workflow "Build APK" berjalan otomatis (+-5 menit)
+4. Klik hasil build yang sudah hijau -> bagian "Artifacts" -> unduh "Cuti17-apk"
+5. Ekstrak, kirim app-debug.apk ke HP, lalu instal
+
+Catatan
+- Data budget tersimpan di dalam aplikasi di HP itu sendiri.
+- Huruf (font) khusus dimuat dari internet; tanpa internet aplikasi tetap jalan dengan font bawaan HP.
+- Kalau tampilan aplikasi diubah, ganti file app/src/main/assets/index.html lalu build ulang.
