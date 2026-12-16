@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cuti 17 Hari</title>
-<meta name="claude:search" content="Aplikasi budget cuti 17 hari dengan maskot robot lucu yang bereaksi pada sisa budget. Pengguna mencatat biaya liburan per hari: wisata, makan, parkir, hotel, transport, dan lain-lain, lalu melihat dashboard rekap dengan donut kategori, grafik harian, dan total per destinasi. Tampilan futuristik gelap atau terang dengan warna permen dan sudut membulat, mirip aplikasi travel planner atau expense tracker.">
+<title>Cuti</title>
+<meta name="claude:search" content="CUTI, aplikasi budget cuti 17 hari dengan maskot robot lucu yang bereaksi pada sisa budget. Data tersinkron antar perangkat untuk akun yang sama. Pengguna mencatat biaya liburan per hari: wisata, makan, parkir, hotel, transport, dan lain-lain, lalu melihat dashboard rekap dengan donut kategori, grafik harian, dan total per destinasi. Tampilan futuristik gelap atau terang dengan warna permen dan sudut membulat, mirip aplikasi travel planner atau expense tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -36,6 +36,9 @@ input,select{min-height:44px;font-size:16px;border-radius:12px;border:1.5px soli
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 8px;flex-wrap:wrap}
 .top h1{font-family:Orbitron,sans-serif;font-size:clamp(24px,4vw,34px);font-weight:800;letter-spacing:.5px}
 .top h1 span{color:var(--pink)}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--panel);border:1.5px solid var(--line);margin-top:4px}
+.sync:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.sync[data-s=ok]:before{background:var(--teal)}.sync[data-s=busy]:before{background:var(--sun)}.sync[data-s=err]:before{background:var(--pink)}
 .top p{margin:2px 0 0}
 .tabs{display:flex;gap:6px;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:5px}
 .tabs button{border:0;background:none;border-radius:13px;font-weight:500}
@@ -43,7 +46,7 @@ input,select{min-height:44px;font-size:16px;border-radius:12px;border:1.5px soli
 @media(max-width:760px){.tabs{position:fixed;left:10px;right:10px;bottom:10px;z-index:20;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.25)}.tabs button{flex:1;padding:0 4px;font-size:14px}}
 </style>
 <header class="wrap top">
-  <div><h1>Cuti<span>17</span> Hari</h1><p class="mute" id="sub">Perencana budget liburan</p></div>
+  <div><h1>Cu<span>ti</span></h1><p class="mute" id="sub">Perencana budget liburan</p><span class="sync" id="sync" data-s="local">Tersimpan di perangkat ini</span></div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-t="dash">Dashboard</button>
     <button role="tab" data-t="itin">Itinerary</button>
@@ -213,6 +216,7 @@ textarea{width:100%;min-height:110px;font:13px/1.4 monospace;border-radius:12px;
       <label class="f">Tanggal mulai cuti (hari ke-1)<input id="sStart" type="date"></label>
       <p class="mute small" id="sEnd"></p>
       <h2 style="margin-top:18px">Data</h2>
+      <p class="mute small" style="margin:4px 0 0">Buka lewat link ini dan masuk dengan akun Claude yang sama di HP dan PC mana pun: datamu otomatis tersinkron. Versi APK menyimpan data di HP itu saja; pindahkan dengan Salin data lalu Muat dari teks.</p>
       <div class="btns"><button id="copy">Salin data (JSON)</button><button id="wipe">Kosongkan semua</button><button id="reset">Isi data contoh</button></div>
       <textarea id="io" placeholder="Tempel data JSON di sini untuk memuat rencana…" aria-label="Data JSON"></textarea>
       <div class="btns"><button id="imp">Muat dari teks</button></div>
@@ -311,7 +315,7 @@ const destOf=d=>S.dests.find(x=>d>=+x.from&&d<=+x.to);
 const dateOf=d=>{const[y,m,dd]=S.start.split('-').map(Number);return new Date(y,m-1,dd+d-1)};
 const fd=(d,o)=>dateOf(d).toLocaleDateString('id-ID',o||{weekday:'short',day:'numeric',month:'short'});
 const sum=a=>a.reduce((s,i)=>s+amt(i),0);
-function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render()}
+function save(){S.updated=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render();push()}
 
 function setTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));try{localStorage.setItem(K+'tab',t)}catch(e){};if(t==='dash')drawDaily()}
 
@@ -420,7 +424,28 @@ const twice=(id,label,fn,done)=>{$(id).onclick=e=>{const b=e.target;if(b.dataset
 twice('#wipe','Kosongkan semua',()=>{S=empty()},'Semua data dihapus. Silakan isi budget, tanggal, dan destinasi kamu.');
 twice('#reset','Isi data contoh',()=>{S=sample()},'Rencana contoh dimuat.');
 
-render();setTab(tab);
+let ref=null,ready=false,wt=null;
+const st=(t,c)=>{const e=$('#sync');e.textContent=t;e.dataset.s=c};
+function push(){if(!ref||!ready)return;clearTimeout(wt);st('Menyimpan…','busy');wt=setTimeout(()=>{Promise.resolve(ref.set({json:JSON.stringify(S),updated:S.updated||0})).then(()=>st('Tersinkron di semua perangkat','ok')).catch(()=>st('Gagal sinkron · tersimpan di perangkat','err'))},700)}
+async function sync(){
+  if(!window.claude||typeof window.claude.use!=='function'){st('Tersimpan di perangkat ini','local');return}
+  st('Menghubungkan…','busy');const to=setTimeout(()=>{if(!ready)st('Offline · tersimpan di perangkat','local')},10000);
+  try{
+    const db=await window.claude.use('db'),u=await window.claude.use('user');
+    if(!db||!u){clearTimeout(to);st('Masuk ke Claude agar tersinkron','local');return}
+    const id=await u.id();ref=db.doc('data/users/'+id+'/state');
+    ref.onSnapshot(snap=>{
+      const cached=!!(snap.metadata&&snap.metadata.fromCache);
+      if(snap.exists){const r=snap.data()||{};let rs=null;try{rs=JSON.parse(r.json)}catch(e){}
+        if(rs&&Array.isArray(rs.items)&&Array.isArray(rs.dests)&&(r.updated||0)>(S.updated||0)){S=rs;S.updated=r.updated||0;uid=Math.max(0,...S.items.map(i=>+i.id||0))+1;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){};$('#dlist').innerHTML='';render()}
+        if(cached)return;clearTimeout(to);ready=true;
+        if((S.updated||0)>(r.updated||0))push();else st('Tersinkron di semua perangkat','ok');
+      }else{if(cached)return;clearTimeout(to);ready=true;
+        if(S.items.length||S.dests.length||S.budget)push();else st('Tersinkron di semua perangkat','ok')}
+    },()=>{clearTimeout(to);st('Gagal sinkron · tersimpan di perangkat','err')});
+  }catch(e){clearTimeout(to);st('Tersimpan di perangkat ini','local')}
+}
+render();setTab(tab);sync();
 }
 </script>
 </body>
